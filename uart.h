@@ -31,7 +31,7 @@
 #define UART_BUFLEN        (40)
 
 #define TX_BUF_SIZE (30)
-#define RX_BUF_SIZE (20)
+#define RX_BUF_SIZE (30)
 
 void    uart_init(void);
 void    uart_write(uint8_t data);

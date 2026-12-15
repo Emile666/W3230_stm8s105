@@ -34,6 +34,8 @@ $RECYCLE.BIN/
 *.ewd
 *.ewt
 *.log
+Debug/Obj/*ninja*
+Debug/Obj/*.pbw
 Debug/Exe/*.out
 Debug/List/*.lst
 Debug/List/*.s

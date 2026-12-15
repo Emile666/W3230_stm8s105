@@ -33,7 +33,7 @@
 #include "uart.h"
 
 // Version number for W3230 firmware
-char version[] = "W3230-stm8s105c6 V0.15\n";
+char version[] = "W3230-stm8s105c6 V0.16\n";
 
 // Global variables
 bool      ad_err1 = false; // used for adc range checking
@@ -50,6 +50,7 @@ int16_t   pwr_on_tmr = 1000; // Needed for 7-segment display test
 int16_t   temp1_ow_10;       // Temperature from DS18B20 in °C * 10
 uint8_t   temp1_ow_err = 0;  // 1 = Read error from DS18B20
 uint8_t   fan_ctrl = 0;      // 1 = Use one-wire sensor for FAN control
+uint8_t   fan_stat = 0;      // Actual fan status, 1 = ON, 0 = OFF 
 bool      pid_sw = false;    // Switch for pid_out
 int16_t   pid_fx = 0;        // Fix-value for pid_out
 uint16_t  hp_lim;            // Heating-power limit for SSR & PID-controller
@@ -367,9 +368,15 @@ void ctrl_task(void)
        if (fan_ctrl)
        {
            if (temp1_ow_10 >= eeprom_read_config(EEADR_MENU_ITEM(FHI)))
+           {
                FAN_ON;
+               fan_stat = 1;
+           } // if
            else if (temp1_ow_10 <= eeprom_read_config(EEADR_MENU_ITEM(FLo)))
+           {
                FAN_OFF;
+               fan_stat = 0;
+           } // else if
        } // if
        if (sa)
        {
@@ -433,7 +440,7 @@ void ctrl_task(void)
 } // ctrl_task()
 
 /*-----------------------------------------------------------------------------
-  Purpose  : This task is called every minute or every hour and updates the
+  Purpose  : This task is called every minute and updates the
              current running temperature profile.
   Variables: -
   Returns  : -
@@ -441,10 +448,10 @@ void ctrl_task(void)
 void prfl_task(void)
 {
     static uint8_t min = 0;
-    char  s2[25];
+    char  s2[30];
         
     // Logging to ESP8266
-    sprintf(s2,"l%d %d %d %d %d\n",std_tc,temp_ntc1,temp_ntc2,temp1_ow_10,setpoint);
+    sprintf(s2,"l%d,%d,%d,%d,%d,%d,%d\n",std_tc,temp_ntc1,temp_ntc2,temp1_ow_10,setpoint,pid_out,fan_stat);
     xputs(s2);
     if (++min >= 60)
     {   // call every hour
@@ -509,7 +516,7 @@ int main(void)
     add_task(adc_task ,"ADC",  0,  500); // every 500 msec.
     add_task(std_task ,"STD", 50,  100); // every 100 msec.
     add_task(ctrl_task,"CTL",200, 1000); // every second
-    add_task(prfl_task,"PRF",300,60000); // every minute / hour
+    add_task(prfl_task,"PRF",300,60000); // every minute
     __enable_interrupt();
     xputs(version); // print version number
     
