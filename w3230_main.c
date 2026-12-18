@@ -33,7 +33,7 @@
 #include "uart.h"
 
 // Version number for W3230 firmware
-char version[] = "W3230-stm8s105c6 V0.16\n";
+char version[] = "W3230-stm8s105c6 V0.17\n";
 
 // Global variables
 bool      ad_err1 = false; // used for adc range checking
@@ -325,7 +325,7 @@ void std_task(void)
 /*-----------------------------------------------------------------------------
   Purpose  : This task is called every second and contains the main control
              task for the device. It also calls temperature_control() / 
-             pid_ctrl() and one_wire_task().
+             pid_ctrl(), one_wire_task() and prfl_task().
   Variables: -
   Returns  : -
   ---------------------------------------------------------------------------*/
@@ -437,23 +437,28 @@ void ctrl_task(void)
        } // if
    } // else
    one_wire_task(); // read from one-wire temperature sensor
+   prfl_task();     // logging & update profile task
 } // ctrl_task()
 
 /*-----------------------------------------------------------------------------
-  Purpose  : This task is called every minute and updates the
+  Purpose  : This task is called every second and updates the
              current running temperature profile.
   Variables: -
   Returns  : -
   ---------------------------------------------------------------------------*/
 void prfl_task(void)
 {
-    static uint8_t min = 0;
+    static uint8_t  sec = 0;
+    static uint16_t min = 0;
     char  s2[30];
         
-    // Logging to ESP8266
-    sprintf(s2,"l%d,%d,%d,%d,%d,%d,%d\n",std_tc,temp_ntc1,temp_ntc2,temp1_ow_10,setpoint,pid_out,fan_stat);
-    xputs(s2);
-    if (++min >= 60)
+    if (++sec >= 10)
+    {   // Logging to ESP8266 every 10 seconds
+        sec = 0;
+        sprintf(s2,"l%d,%d,%d,%d,%d,%d,%d\n",std_tc,temp_ntc1,temp_ntc2,temp1_ow_10,setpoint,pid_out,fan_stat);
+        xputs(s2);
+    } // if
+    if (++min >= 3600)
     {   // call every hour
         min = 0;
         update_profile(); 
@@ -516,7 +521,6 @@ int main(void)
     add_task(adc_task ,"ADC",  0,  500); // every 500 msec.
     add_task(std_task ,"STD", 50,  100); // every 100 msec.
     add_task(ctrl_task,"CTL",200, 1000); // every second
-    add_task(prfl_task,"PRF",300,60000); // every minute
     __enable_interrupt();
     xputs(version); // print version number
     

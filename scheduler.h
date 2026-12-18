@@ -25,7 +25,7 @@
 #include <stdbool.h>
 #include <string.h>
 
-#define MAX_TASKS	  (4)
+#define MAX_TASKS	  (3)
 #define MAX_MSEC      (60000)
 #define TICKS_PER_SEC (1000L) /* 1000: 1 kHz interrupt frequency */
 #define NAME_LEN         (12) 
